@@ -1,0 +1,34 @@
+version: "3.9"
+
+services:
+  ldap-auth-proxy:
+    build:
+      context: ./api
+    container_name: ldap_calcom_proxy_api
+    env_file:
+      - ./api/.env
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+    # Route traffic via host
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    # Trust corporate CAs
+    volumes:
+      - /etc/ssl/certs:/etc/ssl/certs:ro
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  web:
+    build:
+      context: ./web
+    container_name: ldap_calcom_proxy_web
+    ports:
+      - "5173:5173"
+    restart: unless-stopped
